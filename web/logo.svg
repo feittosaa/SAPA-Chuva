@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="gota">
+      <path d="M512 170 C 512 170 292 410 292 590 A 220 220 0 0 0 732 590 C 732 410 512 170 512 170 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- fundo -->
+  <rect width="1024" height="1024" fill="#0f1b2a"/>
+
+  <!-- gota: corpo -->
+  <path d="M512 170 C 512 170 292 410 292 590 A 220 220 0 0 0 732 590 C 732 410 512 170 512 170 Z"
+        fill="#162a40"/>
+
+  <!-- água dentro da gota -->
+  <g clip-path="url(#gota)">
+    <path d="M250 560 Q 331 510 412 560 T 574 560 T 736 560 T 898 560 V 900 H 250 Z" fill="#4fb3bf"/>
+    <path d="M250 610 Q 331 570 412 610 T 574 610 T 736 610 T 898 610 V 900 H 250 Z" fill="#3a97a6"/>
+  </g>
+
+  <!-- contorno da gota -->
+  <path d="M512 170 C 512 170 292 410 292 590 A 220 220 0 0 0 732 590 C 732 410 512 170 512 170 Z"
+        fill="none" stroke="#cfe9ec" stroke-width="18" stroke-linejoin="round"/>
+
+  <!-- barra laranja (assinatura do projeto) -->
+  <rect x="402" y="858" width="220" height="16" rx="8" fill="#e8903a"/>
+</svg>

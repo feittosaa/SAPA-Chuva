@@ -1,0 +1,10 @@
+{
+  "token": "COLE_O_TOKEN_DO_BOTFATHER_AQUI",
+  "porta": "auto",
+  "baud": 9600,
+  "cooldown_min": 10,
+  "repetir_min": 60,
+  "leituras_para_confirmar": 3,
+  "perigo_ignora_timer": true,
+  "porta_web": 8000
+}

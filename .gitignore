@@ -1,0 +1,12 @@
+# segredos e dados pessoais: ficam só na máquina
+config.json
+*.save
+inscritos.json
+
+# gerados automaticamente
+.venv/
+__pycache__/
+
+# só servem para levar no pendrive (a internet instala via requirements.txt)
+wheels/
+LEIA-ME.txt

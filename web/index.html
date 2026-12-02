@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAPA-Chuva</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<style>
+  :root {
+    --bg:#0f1b2a; --painel:#142437; --linha:#22364b;
+    --txt:#ffffff; --suave:#a9d6dc; --mut:#8197ab;
+    --ciano:#4fb3bf; --laranja:#e8903a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt);
+         font:16px/1.55 Inter, "Noto Sans", system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:56px 28px 40px; }
+
+  /* cabeçalho no estilo do slide */
+  header { display:flex; align-items:center; gap:20px; }
+  header img { width:72px; height:72px; border-radius:16px; }
+  h1 { margin:0; font-size:2.6rem; line-height:1.1; font-weight:800; letter-spacing:-.5px; }
+  .lema { margin:6px 0 0; font-size:1.25rem; font-weight:700; color:var(--suave); }
+  .barra { width:96px; height:4px; background:var(--laranja); border-radius:2px; margin:32px 0 36px; }
+
+  section { margin-bottom:36px; }
+  h2 { margin:0 0 14px; font-size:1.05rem; font-weight:700; }
+
+  /* situação */
+  #estado { font-size:2.4rem; font-weight:800; line-height:1.15; }
+  .SEGURO{color:#5fd3a0} .AVISO{color:#6cc4e0} .ATENCAO{color:#f2b84b} .PERIGO{color:#f06a5f}
+  #detalhe { margin-top:6px; color:var(--mut); font-size:.9rem; word-break:break-word; }
+
+  /* formulário */
+  form { display:flex; gap:10px; }
+  input { flex:1; min-width:0; padding:12px 14px; border-radius:10px; border:1px solid var(--linha);
+          background:var(--painel); color:var(--txt); font:inherit; }
+  input:focus { outline:2px solid var(--ciano); outline-offset:-1px; }
+  button { padding:12px 18px; border:0; border-radius:10px; background:var(--laranja); color:#1a1206;
+           font:inherit; font-weight:700; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  button.sec { background:var(--painel); color:var(--txt); border:1px solid var(--linha); }
+  button.x { background:transparent; border:0; color:var(--mut); padding:2px 6px; font-weight:400; }
+  button.x:hover { color:var(--txt); }
+  #aviso { margin:0 0 14px; padding:10px 14px; border-left:4px solid var(--laranja);
+           background:var(--painel); border-radius:0 10px 10px 0; color:#f6c58f; }
+  .cadastro { display:flex; gap:28px; align-items:center; flex-wrap:wrap; }
+  .qr { background:#fff; border-radius:16px; padding:12px; line-height:0; flex:none; }
+  .qr img { width:220px; height:220px; display:block; }
+  .passos { flex:1; min-width:240px; }
+  .passos p { margin:0 0 10px; }
+  .linktxt { color:var(--suave); word-break:break-all; user-select:all; }
+  .passos form { margin-top:14px; }
+  .mut { color:var(--mut); font-size:.9rem; }
+
+  /* lista com marcadores ciano, como "Próximos passos" */
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:flex; align-items:center; gap:14px; padding:10px 0; }
+  li::before { content:""; flex:none; width:9px; height:9px; border-radius:50%; background:var(--ciano); }
+  li .nome { flex:1; }
+
+  .sim { display:flex; gap:10px; flex-wrap:wrap; }
+  footer { margin-top:48px; font-size:.7rem; font-weight:700; letter-spacing:.08em;
+           text-transform:uppercase; color:var(--mut); }
+
+  @media (max-width:520px) {
+    h1 { font-size:2rem; } header img { width:56px; height:56px; }
+    form { flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/logo.svg" alt="">
+    <div>
+      <h1>SAPA-Chuva</h1>
+      <p class="lema">Medir. Interpretar. Alertar.</p>
+    </div>
+  </header>
+  <div class="barra"></div>
+
+  <section>
+    <h2>Situação do rio</h2>
+    <div id="estado">…</div>
+    <div id="detalhe"></div>
+  </section>
+
+  <section>
+    <h2>Receber alertas no Telegram</h2>
+    <p id="aviso" hidden></p>
+    <div id="cadastro" class="cadastro" hidden>
+      <div class="qr"><img id="qr" alt="QR code do bot"></div>
+      <div class="passos">
+        <p><b>1.</b> Aponte a câmera do celular para o QR code.</p>
+        <p><b>2.</b> No Telegram, toque em <b>Iniciar</b>.</p>
+        <p class="mut">Ou abra no celular: <span id="linkTexto" class="linktxt"></span></p>
+        <form id="form">
+          <input id="nome" placeholder="Nome na lista (opcional)" maxlength="40">
+          <button class="sec">Usar este nome</button>
+        </form>
+      </div>
+    </div>
+    <p class="mut" id="dica"></p>
+    <p class="mut" id="nota"></p>
+  </section>
+
+  <section>
+    <h2>Inscritos</h2>
+    <ul id="lista"></ul>
+    <p class="mut" id="vazio" hidden>Ninguém cadastrado ainda.</p>
+  </section>
+
+  <section id="cardSim" hidden>
+    <h2>Modo simulado: forçar situação</h2>
+    <div class="sim">
+      <button class="sec" data-e="SEGURO">Seguro</button>
+      <button class="sec" data-e="AVISO">Chuva</button>
+      <button class="sec" data-e="ATENCAO">Atenção</button>
+      <button class="sec" data-e="PERIGO">Perigo</button>
+    </div>
+  </section>
+
+  <footer>SAPA-Chuva &nbsp;•&nbsp; Projeto TCD</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const NOMES = { SEGURO:"Seguro", AVISO:"Chovendo", ATENCAO:"Atenção", PERIGO:"PERIGO" };
+
+async function post(url, corpo) {
+  const r = await fetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(corpo) });
+  return { ok:r.ok, dados: await r.json() };
+}
+
+function fmt(seg) {
+  const h = Math.floor(seg / 3600), m = Math.floor(seg % 3600 / 60), s = seg % 60;
+  const dois = n => String(n).padStart(2, "0");
+  return h ? h + ":" + dois(m) + ":" + dois(s) : m + ":" + dois(s);
+}
+
+async function atualizar() {
+  let d;
+  try { d = await (await fetch("/api/estado")).json(); } catch { return; }
+
+  const e = $("estado");
+  e.className = d.estado || "";
+  e.textContent = d.estado ? NOMES[d.estado] + (d.pct !== "?" ? " (" + d.pct + "%)" : "") : "Aguardando leitura…";
+  $("detalhe").textContent = d.erro ? "Arduino: " + d.erro
+    : d.sem_dados ? "Sem dados do Arduino." : d.linha;
+
+  const av = $("aviso");
+  av.hidden = d.telegram_ok;
+  av.textContent = d.bot_erro || "Telegram não configurado.";
+  $("cadastro").hidden = !d.telegram_ok;
+  if (d.telegram_ok && !$("qr").getAttribute("src")) $("qr").src = "/api/qr.svg";
+  $("linkTexto").textContent = d.link_bot.replace("https://", "");
+  $("dica").textContent = "Você é avisado quando começar a chover, mudar ou parar. Durante a chuva, lembrete a cada "
+    + d.repetir_min + " min.";
+
+  const ul = $("lista");
+  ul.replaceChildren();
+  $("vazio").hidden = d.inscritos.length > 0;
+  for (const i of d.inscritos) {
+    const li = document.createElement("li");
+    const t = document.createElement("span");
+    t.className = "nome"; t.textContent = i.nome;
+    const info = document.createElement("span");
+    info.className = "mut";
+    info.textContent = i.lembrete_em === null ? "sem chuva"
+      : i.lembrete_em > 0 ? "lembrete em " + fmt(i.lembrete_em) : "lembrete a caminho";
+    const b = document.createElement("button");
+    b.className = "x"; b.textContent = "remover";
+    b.onclick = async () => { await post("/api/remover", { chat_id: i.chat_id }); atualizar(); };
+    li.append(t, info, b);
+    ul.append(li);
+  }
+  $("cardSim").hidden = d.modo !== "simulado";
+}
+
+$("form").onsubmit = async ev => {
+  ev.preventDefault();
+  const nome = $("nome").value.trim();
+  if (!nome) { $("qr").src = "/api/qr.svg?t=" + Date.now(); return; }
+  const { ok, dados } = await post("/api/cadastrar", { nome });
+  if (!ok) { $("nota").textContent = dados.erro; return; }
+  $("qr").src = "/api/qr.svg?codigo=" + encodeURIComponent(dados.codigo);
+  $("linkTexto").textContent = dados.link.replace("https://", "");
+  $("nota").textContent = "QR atualizado: quem escanear entra na lista como " + nome + ".";
+};
+
+document.querySelectorAll("#cardSim button").forEach(b =>
+  b.onclick = () => post("/api/simular", { estado: b.dataset.e }));
+
+atualizar();
+setInterval(atualizar, 2000);
+</script>
+</body>
+</html>
