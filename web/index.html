@@ -28,7 +28,7 @@
 
   /* situação */
   #estado { font-size:2.4rem; font-weight:800; line-height:1.15; }
-  .SEGURO{color:#5fd3a0} .AVISO{color:#6cc4e0} .ATENCAO{color:#f2b84b} .PERIGO{color:#f06a5f}
+  .SEGURO{color:#5fd3a0} .AVISO{color:#6cc4e0} .ATENCAO{color:#f2b84b} .PERIGO{color:#f06a5f} .TRANSBORDAMENTO{color:#ff4d4d}
   #detalhe { margin-top:6px; color:var(--mut); font-size:.9rem; word-break:break-word; }
 
   /* formulário */
@@ -118,6 +118,7 @@
       <button class="sec" data-e="AVISO">Chuva</button>
       <button class="sec" data-e="ATENCAO">Atenção</button>
       <button class="sec" data-e="PERIGO">Perigo</button>
+      <button class="sec" data-e="TRANSBORDAMENTO">Transbordamento</button>
     </div>
   </section>
 
@@ -126,7 +127,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const NOMES = { SEGURO:"Seguro", AVISO:"Chovendo", ATENCAO:"Atenção", PERIGO:"PERIGO" };
+const NOMES = { SEGURO:"Seguro", AVISO:"Chovendo", ATENCAO:"Atenção", PERIGO:"PERIGO", TRANSBORDAMENTO:"TRANSBORDAMENTO" };
 
 async function post(url, corpo) {
   const r = await fetch(url, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(corpo) });
@@ -146,7 +147,8 @@ async function atualizar() {
   const e = $("estado");
   e.className = d.estado || "";
   e.textContent = d.estado ? NOMES[d.estado] + (d.pct !== "?" ? " (" + d.pct + "%)" : "") : "Aguardando leitura…";
-  $("detalhe").textContent = d.erro ? "Arduino: " + d.erro
+  $("detalhe").textContent = d.estado_desconhecido ? "⚠ O Arduino enviou um estado desconhecido: " + d.estado_desconhecido + " (" + d.linha + ")"
+    : d.erro ? "Arduino: " + d.erro
     : d.sem_dados ? "Sem dados do Arduino." : d.linha;
 
   const av = $("aviso");

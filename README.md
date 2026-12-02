@@ -23,8 +23,8 @@ Sensores  ──►  Arduino  ──USB/serial──►  servidor.py  ──► 
 
 1. **Medir:** um sensor de chuva (saída analógica `A0` e digital `D2`) e uma boia de nível
    ligados ao Arduino.
-2. **Interpretar:** o Arduino classifica a situação em `SEGURO`, `AVISO`, `ATENCAO` ou
-   `PERIGO` e envia uma linha de texto pela porta serial. O servidor só confirma uma
+2. **Interpretar:** o Arduino classifica a situação em `SEGURO`, `AVISO`, `ATENCAO`,
+   `PERIGO` ou `TRANSBORDAMENTO` e envia uma linha de texto pela porta serial. O servidor só confirma uma
    mudança depois de algumas leituras iguais seguidas, para evitar alarme falso.
 3. **Alertar:** o servidor manda a mensagem pelo Telegram para quem se cadastrou.
 
@@ -37,7 +37,7 @@ Sensores  ──►  Arduino  ──USB/serial──►  servidor.py  ──► 
 | Chuva continua no mesmo estado | Lembrete a cada 60 min |
 
 Entre duas mudanças de estado há um intervalo mínimo de 10 min, para o bot não encher
-o celular de mensagens. O estado `PERIGO` ignora esse intervalo. Os valores podem ser
+o celular de mensagens. Os estados `PERIGO` e `TRANSBORDAMENTO` ignoram esse intervalo. Os valores podem ser
 alterados no `config.json`.
 
 ### Cadastro
@@ -91,6 +91,9 @@ percentual entre parênteses são o que importa:
 [ SEGURO ] Rio normal, sem chuva | Chuva: NAO (A0: 1020 | D2: 1) | Boia: 310 (25%)
 [ AVISO ] Comecou a chover, nivel baixo | Chuva: SIM (A0: 1021 | D2: 0) | Boia: 310 (25%)
 ```
+
+Se o Arduino enviar um estado que o servidor não conhece, a página mostra um aviso com o nome
+dele (e nenhum alerta é disparado), em vez de continuar exibindo um estado antigo.
 
 O código (`.ino`) do Arduino **não faz parte deste repositório**.
 

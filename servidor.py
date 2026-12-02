@@ -15,6 +15,7 @@ import secrets
 import sys
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,21 +37,23 @@ PADRAO = {
     "porta_web": 8000,
 }
 
-GRAVIDADE = {"SEGURO": 0, "AVISO": 1, "ATENCAO": 2, "PERIGO": 3}
+GRAVIDADE = {"SEGURO": 0, "AVISO": 1, "ATENCAO": 2, "PERIGO": 3, "TRANSBORDAMENTO": 4}
 MENSAGENS = {
     "SEGURO": "✅ Parou de chover. Rio em nível normal.",
     "AVISO": "🌧️ Começou a chover. Nível do rio ainda baixo ({pct}%).",
     "ATENCAO": "⚠️ ATENÇÃO: nível do rio MÉDIO ({pct}%). Monitore a situação.",
     "PERIGO": "🚨 PERIGO! Nível do rio ALTO ({pct}%). Proteja-se!",
+    "TRANSBORDAMENTO": "🚨🌊 TRANSBORDAMENTO! O rio está transbordando ({pct}%). Procure um local seguro agora!",
 }
 # quando a situação melhora mas ainda chove (ex.: PERIGO -> AVISO)
 MENSAGENS_MELHORA = {
     "AVISO": "🌦️ A situação melhorou, mas ainda está chovendo. Nível do rio baixo ({pct}%).",
     "ATENCAO": "🌦️ A situação melhorou: nível do rio MÉDIO ({pct}%). Continue atento.",
+    "PERIGO": "⚠️ A situação melhorou, mas o nível do rio continua ALTO ({pct}%). Continue em alerta.",
 }
 # arquivos que a página pode pedir (lista fixa: nada fora dela é servido)
 ARQUIVOS_ESTATICOS = {"logo.svg": "image/svg+xml", "logo.png": "image/png"}
-RE_ESTADO = re.compile(r"\[\s*(PERIGO|ATENCAO|AVISO|SEGURO)!?\s*\]")
+RE_ESTADO = re.compile(r"\[\s*([A-Za-zÀ-ÿ]+)!?\s*\]")   # qualquer palavra entre colchetes
 RE_PCT = re.compile(r"\((\d+)%\)")
 
 cfg = dict(PADRAO)
@@ -58,7 +61,7 @@ modo_simulado = False
 trava = threading.RLock()
 
 # estado compartilhado
-atual = {"estado": None, "pct": "?", "linha": "", "visto_em": 0.0, "erro": ""}
+atual = {"estado": None, "pct": "?", "linha": "", "visto_em": 0.0, "erro": "", "desconhecido": ""}
 inscritos = []          # [{chat_id, nome, ultimo_estado, ultimo_envio}]
 convites = {}           # codigo -> nome (aguardando a pessoa tocar em Iniciar)
 bot = {"usuario": "", "ok": False, "erro": ""}
@@ -198,7 +201,7 @@ def despachar():
                 i["ultimo_estado"] = estado          # nunca houve chuva: nada a avisar
                 continue
             livre = agora - i["ultimo_envio"] >= cooldown
-            if livre or (estado == "PERIGO" and cfg["perigo_ignora_timer"]):
+            if livre or (estado in ("PERIGO", "TRANSBORDAMENTO") and cfg["perigo_ignora_timer"]):
                 if enviar(i["chat_id"], texto_aviso(estado, atual["pct"], ultimo)):
                     i["ultimo_estado"], i["ultimo_envio"] = estado, agora
         salvar_inscritos()
@@ -211,12 +214,28 @@ def loop_relogio():
 
 
 # ------------------------------- LEITURA ------------------------------------
+def normalizar(nome):
+    """'Atenção' -> 'ATENCAO' (o Arduino pode mandar com ou sem acento)."""
+    sem_acento = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
+    return sem_acento.upper()
+
+
 def interpretar(linha):
     m = RE_ESTADO.search(linha)
     if not m:
         return None, None
+    nome = normalizar(m.group(1))
+    if nome not in GRAVIDADE:
+        # nunca fica mudo: registra e mostra na página em vez de usar um estado antigo
+        with trava:
+            if atual["desconhecido"] != nome:
+                log(f"[serial] estado desconhecido '{nome}' (não alerta): {linha}")
+            atual["desconhecido"] = nome
+        return None, None
+    with trava:
+        atual["desconhecido"] = ""
     p = RE_PCT.search(linha)
-    return m.group(1), (p.group(1) if p else "?")
+    return nome, (p.group(1) if p else "?")
 
 
 class Leitor:
@@ -278,7 +297,7 @@ def loop_serial(leitor):
 def loop_simulado(leitor):
     while True:
         e = sim["estado"]
-        nivel = {"SEGURO": 25, "AVISO": 25, "ATENCAO": 55, "PERIGO": 90}[e]
+        nivel = {"SEGURO": 25, "AVISO": 25, "ATENCAO": 55, "PERIGO": 85, "TRANSBORDAMENTO": 95}[e]
         leitor.processar(f"[ {e} ] simulado | Chuva: {'NAO' if e == 'SEGURO' else 'SIM'} | Boia: {nivel * 10} ({nivel}%)")
         time.sleep(0.6)
 
@@ -302,7 +321,7 @@ def foto():
             "modo": "simulado" if modo_simulado else "arduino",
             "estado": atual["estado"], "pct": atual["pct"], "linha": atual["linha"],
             "sem_dados": bool(atual["visto_em"]) and agora - atual["visto_em"] > 10 or not atual["visto_em"],
-            "erro": atual["erro"],
+            "erro": atual["erro"], "estado_desconhecido": atual["desconhecido"],
             "bot": bot["usuario"], "telegram_ok": bot["ok"], "bot_erro": bot["erro"],
             "link_bot": f"https://t.me/{bot['usuario']}" if bot["ok"] else "",
             "cooldown_min": cfg["cooldown_min"], "repetir_min": cfg["repetir_min"],
