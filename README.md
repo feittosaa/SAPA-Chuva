@@ -78,6 +78,8 @@ seu bot. **Esse arquivo contém uma senha e não é versionado** (está no `.git
 | `leituras_para_confirmar` | `3` | Leituras iguais seguidas para confirmar uma mudança |
 | `perigo_ignora_timer` | `true` | `PERIGO` é enviado mesmo dentro do intervalo mínimo |
 | `porta_web` | `8000` | Porta da página |
+| `boia_vazio` | `312` | Valor bruto da boia quando está vazia (`null` desliga a calibração) |
+| `boia_cheio` | `26` | Valor bruto da boia quando está cheia |
 
 No Linux, o usuário precisa estar no grupo `dialout` para ler a porta serial
 (`sudo usermod -aG dialout $USER`).

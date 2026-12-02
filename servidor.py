@@ -35,6 +35,11 @@ PADRAO = {
     "leituras_para_confirmar": 3,
     "perigo_ignora_timer": True,
     "porta_web": 8000,
+    # Calibração da boia: valor BRUTO lido com a boia vazia e com ela cheia.
+    # O servidor recalcula o % a partir deles. Use null em "boia_vazio" para desligar
+    # e mostrar o % que o próprio Arduino calcula.
+    "boia_vazio": 312,
+    "boia_cheio": 26,
 }
 
 GRAVIDADE = {"SEGURO": 0, "AVISO": 1, "ATENCAO": 2, "PERIGO": 3, "TRANSBORDAMENTO": 4}
@@ -55,6 +60,7 @@ MENSAGENS_MELHORA = {
 ARQUIVOS_ESTATICOS = {"logo.svg": "image/svg+xml", "logo.png": "image/png"}
 RE_ESTADO = re.compile(r"\[\s*([A-Za-zÀ-ÿ]+)!?\s*\]")   # qualquer palavra entre colchetes
 RE_PCT = re.compile(r"\((\d+)%\)")
+RE_BOIA = re.compile(r"Boia:\s*(\d+)\s*\(\d+%\)")
 
 cfg = dict(PADRAO)
 modo_simulado = False
@@ -214,6 +220,20 @@ def loop_relogio():
 
 
 # ------------------------------- LEITURA ------------------------------------
+def calibrar(linha):
+    """Recalcula o % da boia a partir do valor bruto e reescreve a linha com ele.
+
+    O Arduino calcula o % com uma calibração que não bate com a boia real (no mínimo
+    ela marcava ~25%). Estados continuam sendo os que o Arduino decidiu."""
+    vazio, cheio = cfg.get("boia_vazio"), cfg.get("boia_cheio")
+    m = RE_BOIA.search(linha)
+    if not m or not isinstance(vazio, (int, float)) or not isinstance(cheio, (int, float)) or vazio == cheio:
+        return linha
+    pct = round((int(m.group(1)) - vazio) * 100 / (cheio - vazio))
+    pct = max(0, min(100, pct))
+    return RE_BOIA.sub(lambda mm: f"Boia: {mm.group(1)} ({pct}%)", linha, count=1)
+
+
 def normalizar(nome):
     """'Atenção' -> 'ATENCAO' (o Arduino pode mandar com ou sem acento)."""
     sem_acento = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
@@ -245,6 +265,7 @@ class Leitor:
         self.candidato, self.contagem = None, 0
 
     def processar(self, linha):
+        linha = calibrar(linha)
         with trava:
             atual["linha"], atual["visto_em"], atual["erro"] = linha, time.time(), ""
         estado, pct = interpretar(linha)
@@ -297,8 +318,10 @@ def loop_serial(leitor):
 def loop_simulado(leitor):
     while True:
         e = sim["estado"]
-        nivel = {"SEGURO": 25, "AVISO": 25, "ATENCAO": 55, "PERIGO": 85, "TRANSBORDAMENTO": 95}[e]
-        leitor.processar(f"[ {e} ] simulado | Chuva: {'NAO' if e == 'SEGURO' else 'SIM'} | Boia: {nivel * 10} ({nivel}%)")
+        nivel = {"SEGURO": 0, "AVISO": 10, "ATENCAO": 55, "PERIGO": 85, "TRANSBORDAMENTO": 95}[e]
+        v, c = cfg.get("boia_vazio"), cfg.get("boia_cheio")
+        bruto = round(v + (c - v) * nivel / 100) if isinstance(v, (int, float)) and isinstance(c, (int, float)) else nivel * 4
+        leitor.processar(f"[ {e} ] simulado | Chuva: {'NAO' if e == 'SEGURO' else 'SIM'} | Boia: {bruto} ({nivel}%)")
         time.sleep(0.6)
 
 
